@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Web\AttendanceController;
+use App\Http\Controllers\Web\DashboardController;
+use App\Http\Controllers\Web\PaymentController as WebPaymentController;
+use App\Http\Controllers\Web\StudentController as WebStudentController;
+use Arcanedev\LogViewer\Http\Controllers\LogViewerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -13,9 +18,16 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::get('/', function () {
-    return view('dashboard');
-});
+Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-Route::get('log-viewer', '\Arcanedev\LogViewer\Http\Controllers\LogViewerController@index');
+Route::get('/socios', [WebStudentController::class, 'index'])->name('students.index');
+Route::get('/socios/nuevo', [WebStudentController::class, 'create'])->name('students.create');
+Route::post('/socios', [WebStudentController::class, 'store'])->name('students.store');
 
+Route::get('/pagos', [WebPaymentController::class, 'index'])->name('payments.web.index');
+Route::get('/pagos/nuevo', [WebPaymentController::class, 'create'])->name('payments.web.create');
+Route::post('/pagos', [WebPaymentController::class, 'store'])->name('payments.web.store');
+
+Route::post('/asistencia/check-in', [AttendanceController::class, 'checkIn'])->name('attendance.checkin');
+
+Route::get('log-viewer', [LogViewerController::class, 'index']);
