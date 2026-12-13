@@ -16,22 +16,24 @@ class AuthService
     {
         $this->userModel = $userModel;
     }
-    public function login(array $credentials)
+    public function login(array $credentials): ?array
     {
-        if (!Auth::attempt($credentials)) {
-            return response()->json(['error' => 'Incorrect Credentials'], 401);
+        $user = $this->userModel->where('email', $credentials['email'] ?? null)->first();
+
+        if (! $user || ! Hash::check($credentials['password'] ?? '', $user->password)) {
+            return null;
         }
 
-        $user = Auth::user();
-        $token = $user->createToken(env('TOKEN_NAME'))->accessToken;
+        $tokenResult = $user->createToken(env('TOKEN_NAME', 'Personal Access Token'));
 
         return [
             'user' => $user,
-            'token' => $token,
+            'token' => $tokenResult->accessToken,
+            'token_type' => 'Bearer',
         ];
     }
 
-    public function register(array $data)
+    public function register(array $data): array
     {
         $user = $this->userModel->create([
             'name' => $data['name'],
@@ -41,16 +43,16 @@ class AuthService
 
         if (isset($data['role']) && Auth::check() && Auth::user()->hasRole('admin')) {
             $user->assignRole($data['role']);
-        }
-        else {
+        } else {
             $user->assignRole('coach');
         }
 
-        $token = $user->createToken('Personal Access Token')->accessToken;
+        $tokenResult = $user->createToken(env('TOKEN_NAME', 'Personal Access Token'));
 
         return [
             'user' => $user,
-            'token' => $token,
+            'token' => $tokenResult->accessToken,
+            'token_type' => 'Bearer',
         ];
     }
 }
