@@ -4,6 +4,7 @@ namespace Tests\Unit;
 
 use App\Http\Services\StudentService;
 use App\Models\Student;
+use App\Repositories\Interfaces\StudentRepositoryInterface;
 use Illuminate\Support\Collection;
 use Mockery;
 use Tests\TestCase;
@@ -19,15 +20,19 @@ class StudentServiceTest extends TestCase
 
     public function test_get_all_students_returns_collection()
     {
-        $studentMock = Mockery::mock(Student::class);
-        $studentMock->shouldReceive('all')
-            ->once()
-            ->andReturn(collect([
-                (object)['id' => 1, 'given_name' => 'Juan'],
-                (object)['id' => 2, 'given_name' => 'Ana'],
-            ]));
+        $students = collect([
+            (object)['id' => 1, 'given_name' => 'Juan'],
+            (object)['id' => 2, 'given_name' => 'Ana'],
+        ]);
 
-        $service = new StudentService($studentMock);
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
+
+        $repositoryMock->shouldReceive('all')
+            ->once()
+            ->andReturn($students);
+
+        $service = new StudentService($repositoryMock);
+
         $result = $service->getAllStudents();
 
         $this->assertInstanceOf(Collection::class, $result);
@@ -36,23 +41,24 @@ class StudentServiceTest extends TestCase
 
     public function test_get_student_by_id_returns_student()
     {
-        $student = new Student([
-            'id' => 1,
-            'dni' => '12345678',
-            'given_name' => 'Juan',
-            'family_name' => 'Pérez',
-            'email' => 'juan@example.com',
-            'bithdate' => '2000-01-01',
-            'state' => 'active',
-        ]);;
+        $student = new Student();
 
-        $studentMock = Mockery::mock(Student::class);
-        $studentMock->shouldReceive('find')->with(1)->once()->andReturn($student);
+        $student->id = 1;
+        $student->given_name = 'Juan';
 
-        $service = new StudentService($studentMock);
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
+
+        $repositoryMock->shouldReceive('find')
+            ->with(1)
+            ->once()
+            ->andReturn($student);
+
+        $service = new StudentService($repositoryMock);
+
         $result = $service->getStudentById(1);
 
-        $this->assertEquals($student->id, $result->id);
+        $this->assertInstanceOf(Student::class, $result);
+        $this->assertEquals(1, $result->id);
     }
 
     public function test_create_student_returns_student()
@@ -66,18 +72,22 @@ class StudentServiceTest extends TestCase
             'state' => 'active',
         ];
 
-        $studentInstanceMock = Mockery::mock(Student::class)->makePartial();
+        $student = new Student();
+        $student->forceFill($data);
 
-        $studentModelMock = Mockery::mock(Student::class);
-        $studentModelMock->shouldReceive('create')
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
+
+        $repositoryMock->shouldReceive('create')
             ->with($data)
             ->once()
-            ->andReturn($studentInstanceMock);
+            ->andReturn($student);
 
-        $service = new StudentService($studentModelMock);
-        $student = $service->createStudent($data);
+        $service = new StudentService($repositoryMock);
 
-        $this->assertInstanceOf(Student::class, $student);
+        $result = $service->createStudent($data);
+
+        $this->assertInstanceOf(Student::class, $result);
+        $this->assertEquals('María', $result->given_name);
     }
 
     public function test_update_student_updates_and_returns_student()
@@ -85,17 +95,23 @@ class StudentServiceTest extends TestCase
         $studentId = 1;
         $data = ['given_name' => 'Updated Name'];
 
-        $student = Mockery::mock(Student::class);
-        $student->shouldReceive('update')->with($data)->once()->andReturn(true);
+        $student = new Student();
+        $student->id = $studentId;
+        $student->given_name = 'Updated Name';
 
-        $studentMock = Mockery::mock(Student::class);
-        $studentMock->shouldReceive('find')->with($studentId)->once()->andReturn($student);
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
 
-        $service = new StudentService($studentMock);
+        $repositoryMock->shouldReceive('update')
+            ->with($studentId, $data)
+            ->once()
+            ->andReturn($student);
+
+        $service = new StudentService($repositoryMock);
 
         $result = $service->updateStudent($studentId, $data);
 
-        $this->assertNotNull($result);
+        $this->assertInstanceOf(Student::class, $result);
+        $this->assertEquals('Updated Name', $result->given_name);
     }
 
     public function test_update_student_returns_null_when_not_found()
@@ -103,13 +119,15 @@ class StudentServiceTest extends TestCase
         $id = 999;
         $data = ['state' => 'inactive'];
 
-        $studentModelMock = Mockery::mock(Student::class);
-        $studentModelMock->shouldReceive('find')
-            ->with($id)
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
+
+        $repositoryMock->shouldReceive('update')
+            ->with($id, $data)
             ->once()
             ->andReturn(null);
 
-        $service = new StudentService($studentModelMock);
+        $service = new StudentService($repositoryMock);
+
         $result = $service->updateStudent($id, $data);
 
         $this->assertNull($result);
@@ -117,13 +135,19 @@ class StudentServiceTest extends TestCase
 
     public function test_delete_student_returns_true()
     {
-        $studentMock = Mockery::mock(Student::class);
-        $studentMock->shouldReceive('delete')
+        $student = new Student();
+        $student->id = 1;
+
+        $repositoryMock = Mockery::mock(StudentRepositoryInterface::class);
+
+        $repositoryMock->shouldReceive('delete')
+            ->with($student)
             ->once()
             ->andReturn(true);
 
-        $service = new StudentService(new Student());
-        $result = $service->deleteStudent($studentMock);
+        $service = new StudentService($repositoryMock);
+
+        $result = $service->deleteStudent($student);
 
         $this->assertTrue($result);
     }
