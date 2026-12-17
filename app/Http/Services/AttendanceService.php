@@ -35,15 +35,18 @@ class AttendanceService
         try {
             $student = $this->studentRepository->find($studentId);
 
-            if (!$student) {
+            if (! $student) {
                 throw new Exception("Student with ID {$studentId} not found.");
             }
-            
-            // Business logic: check if student is active, etc.
-            if ($student->state !== 'active') {
-                throw new Exception("Student is not active.");
+
+            if (! $student->state) {
+                throw new Exception("The student {$student->given_name} {$student->family_name} is inactive. Cannot register attendance.");
             }
-            
+
+            if (! $student->isUpToDate()) {
+                throw new Exception("The student {$student->given_name} {$student->family_name} is not up to date with their payments. Cannot register attendance.");
+            }
+
             return $this->attendanceRepository->create([
                 'student_id' => $studentId,
                 'check_in_at' => Carbon::now(),
