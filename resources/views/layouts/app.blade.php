@@ -1,33 +1,37 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'GymSystem')</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/lucide@latest"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         body {
             font-family: 'Outfit', sans-serif;
             background-color: #050505;
             color: #e5e5e5;
         }
+
         .glass {
             background: rgba(255, 255, 255, 0.03);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
+
         .gradient-text {
             background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
+
         .card-hover:hover {
             transform: translateY(-5px);
             border-color: rgba(168, 85, 247, 0.4);
             box-shadow: 0 10px 30px -10px rgba(168, 85, 247, 0.2);
         }
+
         .form-input {
             background: rgba(255, 255, 255, 0.05);
             border: 1px solid rgba(255, 255, 255, 0.1);
@@ -37,10 +41,12 @@
             color: #e5e5e5;
             transition: border-color 0.2s;
         }
+
         .form-input:focus {
             outline: none;
             border-color: #6366f1;
         }
+
         .form-label {
             display: block;
             font-size: 0.875rem;
@@ -48,12 +54,14 @@
             margin-bottom: 0.5rem;
             font-weight: 500;
         }
+
         select.form-input option {
             background-color: #111111;
             color: #e5e5e5;
         }
     </style>
 </head>
+
 <body class="min-h-screen">
     <!-- Sidebar / Nav -->
     <nav class="fixed top-0 left-0 h-full w-64 glass border-r border-white/5 p-6 hidden md:block">
@@ -83,12 +91,31 @@
                     <span>Pagos</span>
                 </a>
             </li>
+
+            @role('admin')
+            <li>
+                <a href="{{ route('users.index') }}" class="flex items-center gap-3 p-3 rounded-xl border transition-colors {{ request()->routeIs('users.*') ? 'bg-indigo-600/10 text-indigo-400 border-indigo-600/20' : 'border-transparent text-gray-400 hover:text-white' }}">
+                    <i data-lucide="shield" class="w-5 h-5"></i>
+                    <span>Usuarios</span>
+                </a>
+            </li>
+            @endrole
         </ul>
+
 
         <div class="absolute bottom-8 left-6 right-6">
             <div class="p-4 glass rounded-2xl border border-white/5">
-                <p class="text-xs text-gray-500 mb-1">Admin Mode</p>
-                <p class="text-sm font-medium">Gestión de Gimnasio</p>
+                <p class="text-xs text-gray-500 mb-1">Sesión iniciada</p>
+                <p class="text-sm font-medium truncate">{{ auth()->user()->name }}</p>
+                <p class="text-xs text-gray-500 truncate mb-3">{{ auth()->user()->email }}</p>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="w-full flex items-center justify-center gap-2 text-sm text-gray-400 hover:text-white p-2 rounded-lg hover:bg-white/5 transition-colors">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                        <span>Cerrar sesión</span>
+                    </button>
+                </form>
             </div>
         </div>
     </nav>
@@ -96,10 +123,10 @@
     <!-- Main Content -->
     <main class="md:ml-64 p-8 pt-24 md:pt-8">
         @if (session('success'))
-            <div class="mb-8 flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-                <i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>
-                <span>{{ session('success') }}</span>
-            </div>
+        <div class="mb-8 flex items-center gap-3 p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
+            <i data-lucide="check-circle" class="w-5 h-5 shrink-0"></i>
+            <span>{{ session('success') }}</span>
+        </div>
         @endif
 
         @yield('content')
@@ -109,4 +136,5 @@
         lucide.createIcons();
     </script>
 </body>
+
 </html>
