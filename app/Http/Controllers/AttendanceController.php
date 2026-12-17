@@ -25,8 +25,15 @@ class AttendanceController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $attendance = $this->attendanceService->checkIn($request->student_id, $request->notes);
-        return response()->json($attendance, 201);
+        try {
+            $attendance = $this->attendanceService->checkIn($request->student_id, $request->notes);
+
+            return response()->json($attendance, 201);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 422);
+        }
     }
 
     public function show($studentId)

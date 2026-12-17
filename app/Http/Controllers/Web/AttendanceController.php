@@ -17,10 +17,25 @@ class AttendanceController extends Controller
             'dni.required' => 'Ingresá el DNI del socio.',
         ]);
 
-        $student = Student::where('dni', preg_replace('/[^0-9]/', '', $request->input('dni')))->first();
+        $dni = preg_replace('/[^0-9]/', '', $request->input('dni'));
+        $student = Student::where('dni', $dni)->first();
 
         if (! $student) {
-            return back()->withErrors(['dni' => 'No se encontró ningún socio con ese DNI.']);
+            return back()
+                ->withErrors(['dni' => 'Socio no encontrado.'])
+                ->withInput();
+        }
+
+        if (! $student->state) {
+            return back()
+                ->withErrors(['dni' => " {$student->given_name} {$student->family_name} no está activo. No se puede registrar la asistencia."])
+                ->withInput();
+        }
+
+        if (! $student->isUpToDate()) {
+            return back()
+                ->withErrors(['dni' => "{$student->given_name} {$student->family_name} no tiene la cuota al dia. Por favor, registrá el pago antes de marcar la asistencia."])
+                ->withInput();
         }
 
         $alreadyCheckedIn = Attendance::where('student_id', $student->id)
@@ -36,6 +51,6 @@ class AttendanceController extends Controller
             'check_in_at' => now(),
         ]);
 
-        return back()->with('success', "Asistencia registrada: {$student->given_name} {$student->family_name}.");
+        return back()->with('success', "Attenda: {$student->given_name} {$student->family_name}.");
     }
 }
